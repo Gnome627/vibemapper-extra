@@ -88,10 +88,10 @@ function worldFillGroups() {
   const ownRegion = own.length ? own[0].region : 'region1';
   const had = sel.value;
   sel.innerHTML = '';
-  worldAddGroups(sel, ownRegion + ' — набор карты', own);
+  worldAddGroups(sel, regionTitle(ownRegion) + ' — на карте', own);
   for (const r of ['region1', 'region2', 'region3', 'region4']) {
     if (r === ownRegion) continue;
-    worldAddGroups(sel, r, NATURE_GROUPS.filter(g => g.region === r));
+    worldAddGroups(sel, regionTitle(r), NATURE_GROUPS.filter(g => g.region === r));
   }
   const kept = natureGroupById(had);
   sel.value = kept && kept.region === ownRegion ? had : (own[0] ? own[0].id : '');

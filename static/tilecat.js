@@ -29,7 +29,7 @@
 const TILE_GROUPS = ['grass', 'ground', 'rock', 'tech', 'sand', 'swamp', 'snow', 'water'];
 
 const TILE_GROUP_TITLES = {
-  grass: 'трава', ground: 'земля', rock: 'камень', tech: 'техноген',
+  grass: 'трава', ground: 'земля', rock: 'камень', tech: 'бетон',
   sand: 'песок', swamp: 'болото', snow: 'снег', water: 'вода',
 };
 

@@ -95,10 +95,10 @@ function sceneFillGroups() {
   const ownRegion = own.length ? own[0].region : 'region1';
   const had = sel.value;
   sel.innerHTML = '';
-  sceneAddGroups(sel, ownRegion + ' — набор карты', own);
+  sceneAddGroups(sel, regionTitle(ownRegion) + ' — на карте', own);
   for (const r of ['region1', 'region2', 'region3', 'region4']) {
     if (r === ownRegion) continue;
-    sceneAddGroups(sel, r, TREE_GROUPS.filter(g => g.region === r));
+    sceneAddGroups(sel, regionTitle(r), TREE_GROUPS.filter(g => g.region === r));
   }
   const kept = treeGroupById(had);
   sel.value = kept && kept.region === ownRegion ? had : (own[0] ? own[0].id : '');

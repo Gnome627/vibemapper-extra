@@ -522,15 +522,15 @@ const TOOLS = [
   ['raise', 'Поднять', 'Плавно поднимает рельеф. Ctrl — опускает.', []],
   ['smooth', 'Сгладить', 'Усредняет рельеф под кистью.', []],
   ['flatten', 'Выровнять', 'Тянет к высоте точки, где начат мазок.', []],
-  ['hill', 'Холм', 'Купол с фрактальным шумом. На полной силе уклон ~25°.', ['detail']],
+  ['hill', 'Холм', 'Поднимает холм с неровными склонами.', ['detail']],
   ['pad', 'Площадка', 'Ровный пятак под поселение. Высота берётся из точки клика.', []],
   ['basin', 'Водоём', 'Продавливает ложе ниже уровня воды с пологим берегом.', ['wlevel']],
   ['water', 'Вода', 'Рисует воду там, где рельеф ниже уровня. Ctrl — стирает.', ['wlevel']],
   ['shore', 'Прибой', 'Клик по водоёму — пенная полоса по его кромке. Ctrl — снять.', ['shore']],
-  ['road', 'Дорога', 'Клики — точки трассы, Enter — врезать, Esc — отменить.', ['road']],
+  ['road', 'Дорога', 'Отметьте точки на карте. Enter строит дорогу, Esc отменяет.', ['road']],
   ['tiles', 'Тайлы', 'Красит покрытие выбранной группой. Ctrl — возвращает землю.', ['tiles']],
   ['trees', 'Деревья', 'Сажает деревья выбранной породы. Ctrl — рубит.', ['trees']],
-  ['nature', 'Природа', 'Ставит камни и растения из world.xml. Ctrl — убирает.', ['nature']],
+  ['nature', 'Камни и растения', 'Расставляет выбранные объекты. Ctrl убирает их.', ['nature']],
 ];
 
 const TOOLINFO = Object.fromEntries(TOOLS.map(t => [t[0], { hint: t[2], params: t[3] }]));
@@ -549,7 +549,7 @@ const TAB_TOOLS = {
   objects: ['trees', 'nature'],
 };
 const TOOL_LABEL = {
-  tiles: 'Кисть тайлов', road: 'Трасса дороги',
+  tiles: 'Кисть покрытия', road: 'Трасса дороги',
   trees: 'Кисть деревьев', nature: 'Кисть природы',
 };
 
@@ -673,14 +673,14 @@ function roadStatus() {
   if (!S.road) return;
   const pts = S.road;
   if (pts.length < 2) {
-    msg('Дорога: точек ' + pts.length + '. Ставьте ещё, Enter — врезать, Esc — отменить.');
+    msg('Дорога: точек ' + pts.length + '. Ставьте ещё, Enter — построить, Esc — отменить.');
     return;
   }
   let len = 0;
   for (let i = 1; i < pts.length; i++)
     len += Math.hypot(pts[i].c - pts[i - 1].c, pts[i].r - pts[i - 1].r) * S.cell;
   msg(`Дорога: точек ${pts.length}, длина ${len.toFixed(0)} юнитов.\n`
-    + 'Enter — врезать, Esc — отменить, Backspace — убрать точку.');
+    + 'Enter — построить, Esc — отменить, Backspace — убрать точку.');
 }
 
 function cancelRoad() {
@@ -849,7 +849,8 @@ function updatePending() {
   if (btn) btn.disabled = SAVING || !anyPending();
   const box = $('pending');
   if (!box) return;
-  const list = pendingList();
+  const list = pendingList().filter(p=>p.on);
+  $('changeTitle').textContent = list.length ? 'Изменения (' + list.length + ')' : 'Нет изменений';
   if (!list.some(p => p.on)) {
     box.innerHTML = '<div class="none">всё записано</div>';
     return;
@@ -869,7 +870,11 @@ function updateButtons() {
   updatePending();           // он же включает и «Сохранить всё»
 }
 
-function msg(text, cls = '') { const m = $('msg'); m.textContent = text; m.className = cls; }
+function msg(text, cls = '') {
+  const m = $('msg'); m.textContent = text; m.className = cls;
+  if ($('newDialog').open) $('newFeedback').textContent = text;
+  if (document.body.classList.contains('waiting')) $('openFeedback').textContent = cls==='bad' ? text : '';
+}
 
 // ---------------------------------------------------------- подсказки
 
@@ -1015,7 +1020,7 @@ function showFolderPrompt() {
   if (!FolderSource.supported()) {
     msg('Этому браузеру нужен Chrome или Edge: в Firefox нет File System '
       + 'Access API, без которого нельзя открыть папку игры на запись.', 'bad');
-    $('pick').disabled = true;
+    $('openGame').disabled = $('pick').disabled = true;
     return;
   }
   msg('Откройте папку игры кнопкой выше. Достаточно указать корень установки '
@@ -1028,12 +1033,14 @@ function showFolderPrompt() {
    потом чтение самой карты — десятки файлов. На холодном диске это заметно
    долго, и без отметки о работе панель кажется зависшей. */
 function pickBusy(text) {
+  $('openGame').disabled = true; $('openFeedback').textContent=text;
   $('pickWrap').style.display = 'none';
   $('pickBusyText').textContent = text;
   $('pickBusy').style.display = '';
 }
 
 function pickBusyDone(restoreButton) {
+  $('openGame').disabled = $('pick').disabled;
   $('pickBusy').style.display = 'none';
   if (restoreButton) $('pickWrap').style.display = '';
 }
@@ -1069,6 +1076,7 @@ async function pickFolder() {
    Здесь остаётся собрать параметры, достать каталог тайлов и каталог дорог и
    показать отчёт. */
 async function createNewMap() {
+  if ($('newGo').disabled) return;
   if (!SRC.canCreate || !SRC.canCreate()) {
     msg(SRC.whyNoCreate ? SRC.whyNoCreate() : 'Создание карт сейчас недоступно.', 'bad');
     return;
@@ -1079,7 +1087,9 @@ async function createNewMap() {
       + 'Кириллицу движок в путях не переварит.', 'bad');
     return;
   }
+  if (!canLeaveMap()) return;
   const btn = $('newGo');
+  $('newCancel').disabled=true;
   btn.disabled = true;
   msg('Создаю карту ' + name + '…');
   try {
@@ -1110,17 +1120,15 @@ async function createNewMap() {
     const list = await SRC.listMaps();
     fillMapList(list.maps);
     $('maps').value = r.name;
-    $('newMapBox').open = false;
+    $('newDialog').close();
+    setTab('relief');
     $('newName').value = '';
-    await loadMap(r.name);
-    msg(`Карта ${r.name} создана: ${r.files.length} файлов, `
-      + `${(r.totalBytes / 1048576).toFixed(1)} МБ, ${r.worldSize} юнитов в стороне.\n`
-      + `Погода ${r.weather} и четыре постэффекта прописаны.`
-      + (r.backups.length ? ' Бэкап: ' + r.backups.join(', ') + '.' : '')
-      + '\nЛайтмапы пока заглушки — сделайте их на вкладке «Текстуры».', 'ok');
+    if (!await loadMap(r.name)) return;
+    msg('Карта создана. Выберите форму местности и нажмите «Создать рельеф».', 'ok');
   } catch (e) {
     msg('Не создалась: ' + (e.message || e), 'bad');
   } finally {
+    $('newCancel').disabled=false;
     btn.disabled = false;
   }
 }
@@ -1131,10 +1139,14 @@ async function loadMap(name) {
   try {
     ({ meta, heights: hb, water: wb } = await SRC.loadMap(name));
   } catch (e) {
-    msg('Ошибка: ' + (e.message || e), 'bad');
-    return;
+    if (S.name) $('maps').value=S.name;
+    msg('Не удалось открыть карту '+name+'. '+(e.message || e), 'bad');
+    return false;
   }
 
+  document.body.classList.remove('waiting');
+  $('hud').textContent='';
+  S.road = null;
   S.name = name; S.meta = meta; S.n = meta.n; S.cell = meta.cellSize;
   S.h = new Float32Array(hb);
   S.w = new Uint16Array(wb);
@@ -1147,9 +1159,7 @@ async function loadMap(name) {
   fitView();
   draw();
 
-  $('mapinfo').textContent =
-    `${meta.n}×${meta.n}, ${meta.worldSize} юнитов, LEVELSIZE=${meta.levelSize}`
-    + (meta.hasBackup ? '\nбэкап есть' : '');
+  $('mapinfo').textContent = Math.round(meta.worldSize/1024)+' × '+Math.round(meta.worldSize/1024)+' км';
   const wl = meta.waterLevel || (meta.waterLevels[0] || 0);
   $('wlevel').value = wl;
   syncSliders();
@@ -1188,6 +1198,7 @@ async function loadMap(name) {
     try { await texLoadLighting(name); } catch (e) { /* без света обойдёмся */ }
     if (typeof TEX !== 'undefined') { TEX.dirtyAlbedo = true; texUpdatePreview(); }
   }
+  return true;
 }
 
 // ----------------------------------------------------------------- прибой
@@ -1715,7 +1726,9 @@ view.addEventListener('wheel', e => {
 window.addEventListener('keydown', e => {
   // в поле ввода горячие клавиши редактора не работают: там печатают имя
   const t = e.target;
-  if (t && (t.tagName === 'INPUT' && t.type === 'text')) return;
+  if (document.body.classList.contains('waiting') || $('newDialog').open ||
+      (t && t.matches('input[type=text],input[type=number],select'))) return;
+  if (t && (e.key === 'Enter' || e.code === 'Space') && t.matches('button:focus-visible, summary')) return;
   if (S.brush.tool === 'road') {
     if (e.key === 'Enter') { e.preventDefault(); applyRoad(); return; }
     if (e.key === 'Delete' && typeof ROA !== 'undefined' && ROA.sel) {
@@ -1737,7 +1750,7 @@ window.addEventListener('keydown', e => {
     }
   }
   if (e.code === 'Space') { spaceDown = true; if (!panning) view.style.cursor = 'grab'; }
-  if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+  if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
   if (e.ctrlKey && (e.key.toLowerCase() === 'y' ||
       (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); doRedo(); }
   if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
@@ -1759,8 +1772,11 @@ for (const id of ['radius', 'strength', 'hardness', 'detail', 'wlevel',
                   'genBase', 'genRelief', 'genScale', 'genRough', 'genFlat'])
   $(id).addEventListener('input', () => { syncSliders(); draw(); });
 
-$('genBtn').onclick = () => {
-  if (!confirm('Перезаписать весь рельеф карты? Отменить можно через Ctrl+Z.')) return;
+$('genBtn').onclick = () => generateLandscape(false);
+$('reroll').onclick = () => generateLandscape(true);
+function generateLandscape(randomize) {
+  if (!confirm('Заменить весь рельеф? Дороги, вода и объекты останутся на своих местах. Отменить можно через Ctrl+Z.')) return;
+  if (randomize) $('extraRandom').click();
   strokeBegin();
   for (let tr = 0; tr <= (S.n - 1) >> 6; tr++)
     for (let tc = 0; tc <= (S.n - 1) >> 6; tc++) touchTile(tr << 6, tc << 6);
@@ -1780,7 +1796,7 @@ $('genBtn').onclick = () => {
   recomputeRange();
   renderRect(0, 0, S.n - 1, S.n - 1);
   draw(); updateLegend(); updateButtons();
-  msg('Базовый рельеф сгенерирован. Дальше — обод, горы, дороги, площадки.', 'ok');
+  msg('Рельеф готов. Теперь можно добавить воду и дороги.', 'ok');
 };
 
 $('rim').onclick = () => {
@@ -1808,7 +1824,15 @@ for (const [id, key] of [['lWater', 'water'], ['lContours', 'contours'], ['lSlop
   });
 }
 
-$('maps').addEventListener('change', e => loadMap(e.target.value));
+function canLeaveMap() {
+  if (SAVING || TEX.busy) { msg('Дождитесь окончания записи.', 'warn'); return false; }
+  return !pendingList().some(p=>p.on) ||
+    confirm('Несохранённые изменения текущей карты пропадут. Продолжить?');
+}
+$('maps').addEventListener('change', e => {
+  if (!canLeaveMap()) { e.target.value=S.name; return; }
+  loadMap(e.target.value);
+});
 $('newGo').onclick = createNewMap;
 $('newName').addEventListener('keydown', e => { if (e.key === 'Enter') createNewMap(); });
 $('undo').onclick = doUndo;

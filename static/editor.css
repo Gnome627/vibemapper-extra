@@ -1,0 +1,67 @@
+/* Открытие папки */
+#welcome{display:none}
+.waiting #welcome{position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+  overflow:auto;background:radial-gradient(ellipse at 74% 30%,#233e44,#131e28 55%,#10171d)}
+.waiting #side,.waiting #main{visibility:hidden}
+#contours{position:absolute;width:100%;height:100%;inset:0;opacity:.55;pointer-events:none}
+#welcome>div{position:relative;width:min(90vw,530px);padding:clamp(24px,4vw,46px);
+  background:#141e27f7;border:1px solid #40535d;border-radius:18px;box-shadow:0 24px 80px #0004}
+.wordmark{font-size:16px;font-weight:650}
+.wordmark strong{color:#ffd678}
+#welcome h1{font-size:clamp(22px,3vw,31px);line-height:1.2;margin:24px 0 12px;letter-spacing:-.7px}
+#welcome p{font-size:16px;color:#c6d1da;line-height:1.55;margin:12px 0 24px}
+#welcome small{display:block;margin-top:18px;color:#a7b8c7;font-size:13px}
+#welcome #openFeedback{color:#ffd678;font-size:14px}
+#openFeedback:empty,#newFeedback:empty,#hud:empty{display:none}
+#openGame,#newGo,#genBtn,#extraRoute{background:#89c9ef;color:#112332;border-color:transparent;font-weight:600}
+#openGame{padding:12px 22px;font-size:16px}
+:is(#openGame,#newGo,#genBtn,#extraRoute):enabled:hover{background:#aedffc}
+#newDialog{width:min(430px,95vw);padding:24px;border:1px solid #495560;
+  border-radius:14px;color:var(--text);background:var(--panel)}
+#newDialog::backdrop{background:#080e16aa}
+#newDialog h2{margin:0}
+#newDialog label{display:block;margin:15px 0 5px}
+#newDialog small,#newDialog p,#landNote{display:block;margin:6px 0 12px;font-size:13px;color:#b6c5d3;line-height:1.45}
+#newDialog #newFeedback{color:#ffd678}
+#newDialog .bar{margin-top:20px}
+/* Панель инструментов */
+#side{--dim:#b2bfcd;scrollbar-color:#48505d transparent;scrollbar-width:thin}
+#side h1{padding:9px 14px}
+#tabs button{flex-direction:column;gap:4px;font-size:11px;padding:8px 0 6px}
+#tabs button::after{display:none}
+#pane{display:flex;flex-direction:column;scrollbar-width:thin}
+#pane .sec{flex:none;padding:12px 14px}
+#pane .sec:has(#extraLand),#pane .sec:has(#roadSetPick){order:-2}
+#pane .sec:has(#extraSeed),#pane .sec:has(#roadinfo){order:2}
+.sec>label:not(.chk){text-transform:none;letter-spacing:0;color:#e8eff7;font-size:14px;font-weight:600}
+.sec>label.chk{display:flex;text-transform:none;letter-spacing:0;font-size:13px;color:#c7d4e1}
+#pane .hint{font-size:12px;overflow-wrap:anywhere}
+#pane .row span:first-child{flex-basis:94px;width:auto}
+#pane .row{margin:7px 0}
+#pane select,#maps{min-width:0}
+#pane summary,#changeTitle{font-size:13px;color:#a9cee6}
+#pane input[type=range]{appearance:none;background:transparent;cursor:pointer;height:20px}
+#pane input[type=range]::-webkit-slider-runnable-track{background:#465461;border-radius:4px;height:4px}
+#pane input[type=range]::-webkit-slider-thumb{appearance:none;border-radius:50%;background:var(--accent);
+  border:2px solid #263948;width:15px;height:15px;margin-top:-5px}
+input[type=number]{width:110px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:inherit;font:inherit;padding:5px}
+#tools{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
+#pane .sec:has(#extraRoute)>label{margin-top:14px}
+#tools:has([data-tool=nature]){grid-template-columns:1fr 1.35fr}
+#pane .sec:has(#extraLand) .bar button{padding-inline:5px}
+#tools button{text-align:center;padding:6px 3px}
+#foot{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:7px;padding:10px 14px;background:#1c2027}
+#foot>.sec,#foot>.sec>.bar{display:contents}
+#foot>.sec>label{display:none}
+#foot button{font-size:13px;padding:7px 4px}
+#foot #maps{grid-column:span 2}
+#mapinfo{display:none}
+#foot #changes,#msg,#pickWrap,#pickBusy{grid-column:1/-1}
+#changes{grid-row:3;margin:0;max-height:125px;overflow:auto}
+#changes[open] summary{margin-bottom:6px}
+#msg{padding:0;min-height:0;max-height:56px;overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin}
+#msg:empty{display:none}
+#newMapBox{color:#a9cee6}
+#pane .bar{align-items:center}
+#pane input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #ffd678;outline-offset:1px}
+@media(max-height:670px){#side h1{display:none}#msg{max-height:37px}#foot{gap:5px;padding:7px 12px}}

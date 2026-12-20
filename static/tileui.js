@@ -251,7 +251,7 @@ function tileFillRegions() {
   const regs = [...tileRegions(TIL.cat || []).keys()].sort();
   for (const r of regs) {
     const o = document.createElement('option');
-    o.value = r; o.textContent = r;
+    o.value = r; o.textContent = regionTitle(r);
     sel.appendChild(o);
   }
   if (regs.indexOf(TIL.region) < 0 && regs.length) TIL.region = regs[0];

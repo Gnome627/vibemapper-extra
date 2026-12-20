@@ -29,7 +29,7 @@ const rgb=buildAlbedo(h,256,null,0,opts,64);
 opts.habitat=(x,z,e)=>extraHabitat(x,z,e,7331,fbm);
 assert.notDeepEqual(rgb,buildAlbedo(h,256,null,0,opts,64));
 const src='<Weather>\n\t<WeatherItem class="WeatherClear" name="Weather_Clear">\n\t\t<Fog dayColor="1 2 3" />\n\t\t<PostEffect />\n\t</WeatherItem>\n</Weather>';
-const variants=['clear','ulgiy','cold','steppe'].map(p=>nmPatchWeather(src,'demo','demo_clear',p));
+const variants=['clear','haze','cold','steppe'].map(p=>nmPatchWeather(src,'demo','demo_clear',p));
 assert.equal(new Set(variants).size,4);
 for (const v of variants) assert(v.startsWith(src.split('</Weather>')[0]));
 assert(variants[1].includes('236.000 220.000 184.000'));

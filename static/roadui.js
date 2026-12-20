@@ -106,7 +106,7 @@ function roadRefreshInfo() {
   const net = ROA.net, sets = ROA.mapSets || [];
   const bits = [];
   if (!net || !net.nodes.length) {
-    bits.push('дорог нет: levelroads.xml пуст');
+    bits.push('Дорог пока нет.');
   } else {
     bits.push(`узлов ${net.nodes.length}, отрезков ${net.links.length}, ` +
       `наборов ${net.bySet.size}`);
@@ -123,6 +123,16 @@ function roadRefreshInfo() {
 
 /* Наборы, которыми набрана эта карта. Кнопка подсвечивает набор на холсте —
    иначе в сети из трёх тысяч узлов не разобраться, где что. */
+function roadTitle(name) {
+  const type=name.replace(/^(road_|r[234]_)/,'');
+  return {country:'Просёлок',country_dry:'Сухой просёлок',gravel:'Гравийная дорога',
+    small_highway:'Узкое шоссе',narrow_highway:'Узкое шоссе',highway:'Широкое шоссе',
+    dark_small_highway:'Узкое шоссе, тёмный асфальт',dark_highway:'Тёмное шоссе',
+    old_highway:'Старое шоссе',cross:'Перекрёсток',cross_road_small:'Малый перекрёсток',
+    cross_road_big:'Большой перекрёсток',rock_cliff:'Скальный обрыв',sand_cliff:'Песчаный обрыв',
+    cliff:'Обрыв'}[type] || name;
+}
+
 function roadFillUsed() {
   const box = $('roadSets');
   box.innerHTML = '';
@@ -139,7 +149,7 @@ function roadFillUsed() {
 
   for (const [name, count] of used) {
     const b = document.createElement('button');
-    b.textContent = `${name} ${count}`;
+    b.textContent = `${roadTitle(name)} · ${count}`;
     b.className = ROA.pick === name ? 'on' : '';
     b.style.borderLeft = `4px solid ${roadCss(roadSetColor(name), 0.9)}`;
     b.onclick = () => { ROA.pick = ROA.pick === name ? '' : name; roadFillUsed(); draw(); };
@@ -162,7 +172,8 @@ function roadFillPick() {
     for (const s of list) {
       const o = document.createElement('option');
       o.value = s.name;
-      o.textContent = s.name + (have.has(s.name) ? '' : '  (нет в карте)');
+      o.title = s.name;
+      o.textContent = roadTitle(s.name) + (have.has(s.name) ? '' : '  (нет в карте)');
       og.appendChild(o);
     }
     sel.appendChild(og);
@@ -206,7 +217,7 @@ function roadTileHint() {
   const g = roadStripGroup();
   const t = typeof TILE_GROUP_TITLES !== 'undefined' ? TILE_GROUP_TITLES : {};
   $('roadTileHint').textContent = g
-    ? `под дорогой ляжет полоса: ${t[g] || g}`
+    ? `Покрытие под дорогой — ${t[g] || g}`
     : 'тайлы покрытия не трогаем';
 }
 

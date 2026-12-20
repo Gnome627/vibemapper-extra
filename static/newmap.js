@@ -446,8 +446,8 @@ function nmPatchPostEffects(text, name) {
    Копию, а не выдумку: Weather_Clear — родная ясная погода игры со всеми
    цветами неба, тумана и света. Меняем в ней только имя и постэффекты,
    которые в оригинале ссылаются на несуществующие модели wDay/wSunrise/... */
-// Замеры Улгия в порядке рассвет, день, закат, ночь.
-const NM_ULGIY = {
+// Цвета мягкой дымки в порядке рассвет, день, закат, ночь.
+const NM_HAZE = {
   Sky: [[139, 126, 118], [129, 125, 137], [157, 147, 129], [131, 127, 136]],
   Fog: [[244, 220, 189], [236, 220, 184], [220, 184, 131], [67, 66, 64]],
   Ambient: [[162, 156, 151], [156, 157, 152], [173, 161, 149], [149, 145, 139]],
@@ -463,7 +463,7 @@ function nmAtmosphere(item, preset) {
   const cold = preset === 'cold', warm = preset === 'steppe';
   return item.replace(/<(Sky|Fog|Ambient|Diffuse|Sun|Plant|Specular)\b[^>]*>/g, (block,tag) =>
     block.replace(/(sunrise|day|sunset|night)Color="[^"]*"/g, (_,period) => {
-      const rgb = NM_ULGIY[tag][times.indexOf(period)];
+      const rgb = NM_HAZE[tag][times.indexOf(period)];
       const air = tag === 'Fog' || tag === 'Sky';
       const tint = cold ? (air ? [.78,.94,1.18] : [.87,.98,1.12])
         : warm ? (air ? [1.08,.97,.85] : [1.07,.96,.8]) : [1,1,1];

@@ -1,5 +1,9 @@
 'use strict';
 
+function regionTitle(key) {
+  return {region1:'Смешанный лес',region2:'Сухое редколесье',region3:'Тропики',region4:'Пустыня'}[key] || key;
+}
+
 // Две сквозные долины и поперечная седловина. Расстояния в метрах.
 // Исходный генератор даёт фактуру отрогов, полоса дна остаётся проезжей.
 function extraValleys(h, n, opts, noise) {

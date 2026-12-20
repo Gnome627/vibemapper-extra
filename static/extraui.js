@@ -56,6 +56,7 @@ $('extraRoute').onclick = () => {
     for (let j=i===1?0:1; j<chosen.length; j++) line.push(chosen[j]);
   }
   extraPlan={points:S.road,count:S.road.length,last:S.road.at(-1),grade:S.brush.maxGrade,line};
+  $('extraRoute').blur();
   draw();
   msg('Предпросмотр трассы по рельефу. Enter применит её, Esc сбросит.', 'ok');
 };

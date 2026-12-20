@@ -20,7 +20,7 @@ body{
 }
 /* Скролл живёт только в #pane — в разделах текущей вкладки. Общее для всех
    вкладок (карта, отмена, сохранение, сообщения) лежит в #foot и всегда на
-   виду: кнопка «Сохранить всё» не должна уезжать под низ длинной вкладки.
+   виду: кнопка «Сохранить» не должна уезжать под низ длинной вкладки.
 
    На низком окне низ ужимается до 55% высоты и скроллится сам, иначе он
    выдавил бы инструменты в ноль. */
@@ -202,8 +202,19 @@ input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
 kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;
   border-radius:4px;padding:1px 5px;font:inherit;font-size:11px}
 </style>
+<link rel="stylesheet" href="editor.css">
 </head>
-<body>
+<body class="waiting">
+<section id="welcome">
+  <canvas id="contours" aria-hidden="true"></canvas>
+  <div><div class="wordmark">VibeMapper <strong>Extra</strong></div>
+    <h1>Редактор карт Ex Machina</h1>
+    <p>Выберите папку с игрой. Вы сможете изменить существующую карту или создать свою.</p>
+    <button id="openGame">Открыть папку игры</button>
+    <p id="openFeedback" role="status"></p>
+    <small>Файлы остаются на компьютере. Для экспериментов подойдёт копия игры.</small>
+  </div>
+</section>
 <div id="side">
   <h1>VibeMapper <span style="color:#ffd678">Extra</span></h1>
 
@@ -230,10 +241,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
        карта, отмена, сохранение, сообщения -- прижато к низу панели. -->
   <div id="pane">
   <div class="sec" data-tab="relief tiles objects texture">
-    <label>Зерно мира</label><div class="bar">
-      <input type="number" id="extraSeed" value="7331" style="width:100px;background:var(--panel2);color:inherit;border:1px solid var(--line);padding:5px">
-      <button id="extraRandom">Сменить</button></div>
-    <div class="hint">Общее для рельефа, рощ, тайлов и текстур. Смена числа не меняет уже созданные слои.</div>
+    <label>Вариант карты</label>
+    <div class="bar"><input aria-label="Номер варианта" type="number" id="extraSeed" value="7331">
+      <button id="extraRandom">Случайный номер</button></div>
+    <div class="hint">Одинаковый номер и настройки дают тот же результат. Номер связывает рельеф, почву, лес и текстуры. Смена номера сама по себе карту не меняет.</div>
   </div>
   <div class="sec" data-tab="relief water tiles roads objects">
     <label id="brushLabel">Кисть</label>
@@ -246,7 +257,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       <kbd>Space</kbd>+ЛКМ. Если правый протяг всё равно перехватывает браузер —
       в Opera это «Жесты мышью» в настройках, страница их отключить не может;
       средняя кнопка и <kbd>Space</kbd> работают в любом случае.</div>
-    <div class="hint">На «Ландшафте» и «Воде» слои холста переключаются цифрами:
+    <div class="hint">На вкладках «Рельеф» и «Вода» слои холста переключаются цифрами:
       <kbd>1</kbd> вода, <kbd>2</kbd> изолинии, <kbd>3</kbd> проходимость.</div>
   </div>
 
@@ -263,9 +274,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   </div>
 
   <div class="sec" data-tab="relief">
-    <label>Базовый рельеф</label>
-    <div class="bar"><select id="extraLand" style="flex:1"><option value="valleys">Горные долины · Улгий</option><option value="classic">Классический</option></select></div>
-    <div class="row"><span>Дно</span>
+    <label for="extraLand">Форма местности</label>
+    <select id="extraLand">
+      <option value="valleys">Горные долины</option><option value="hills">Пологие холмы</option>
+      <option value="peaks">Скалистые горы</option><option value="classic">Холмы и равнины</option>
+    </select>
+    <p id="landNote"></p>
+    <div class="bar"><button id="genBtn">Создать рельеф</button><button id="reroll" title="Создать рельеф с новым номером варианта">Другой вариант</button></div>
+    <details><summary>Настроить высоты и склоны</summary>
+    <div class="row"><span>Высота долин</span>
       <input type="range" id="genBase" min="0" max="600" step="10" value="230">
       <output id="genBaseV"></output></div>
     <div class="row"><span>Перепад</span>
@@ -274,29 +291,27 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     <div class="row"><span>Масштаб</span>
       <input type="range" id="genScale" min="200" max="1600" step="50" value="800">
       <output id="genScaleV"></output></div>
-    <div class="row"><span>Изрезанность</span>
+    <div class="row"><span>Острота скал</span>
       <input type="range" id="genRough" min="0" max="100" value="60">
       <output id="genRoughV"></output></div>
-    <div class="row"><span>Равнинность</span>
+    <div class="row"><span>Доля равнин</span>
       <input type="range" id="genFlat" min="0" max="100" value="60">
       <output id="genFlatV"></output></div>
-    <div class="bar">
-      <button id="genBtn">Сгенерировать заново</button>
-    </div>
+    </details>
     <div class="hint">Перезаписывает <b>весь</b> рельеф карты — с этого
       начинают карту с нуля. Дефолты подобраны по распределению уклонов
       восьми оригинальных карт.</div>
   </div>
 
   <div class="sec" data-tab="relief">
-    <label>Обод карты</label>
+    <label>Горы по краям карты</label>
     <div class="row"><span>Ширина</span>
       <input type="range" id="rimWidth" min="80" max="800" step="40" value="320">
       <output id="rimWidthV"></output></div>
     <div class="row"><span>Высота</span>
       <input type="range" id="rimHeight" min="20" max="400" step="10" value="150">
       <output id="rimHeightV"></output></div>
-    <div class="bar"><button id="rim">Поднять обод</button></div>
+    <div class="bar"><button id="rim">Поднять края карты</button></div>
     <div class="hint">Горная рамка по периметру</div>
   </div>
 
@@ -316,12 +331,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   </div>
 
   <div class="sec" data-tab="tiles">
-    <label>Тайлы</label>
+    <label>Тип покрытия</label>
     <div class="row"><span>Набор</span>
       <select id="tileRegion" style="flex:1"></select></div>
     <div class="bar" id="tileGroups"></div>
     <details id="tileExactBox">
-      <summary>конкретный тайл</summary>
+      <summary>Выбрать точную текстуру</summary>
       <select id="tileExact" style="width:100%"></select>
     </details>
     <div class="row"><span>Пестрота</span>
@@ -335,14 +350,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   </div>
 
   <div class="sec" data-tab="tiles">
-    <label>Расстановка по рельефу</label>
-    <div class="row"><span>Процент лугов</span>
+    <label>Покрытие по рельефу</label>
+    <div class="row"><span>Доля лугов</span>
       <input type="range" id="tileMeadow" min="0" max="100" value="45">
       <output id="tileMeadowV"></output></div>
-    <label class="chk"><input type="checkbox" id="tileWater" checked>Не ставить под водой</label>
-    <label class="chk"><input type="checkbox" id="tileSnow"> Без травы на вершинах</label>
+    <label class="chk"><input type="checkbox" id="tileWater" checked>Использовать водное покрытие на дне</label>
+    <label class="chk"><input type="checkbox" id="tileSnow"> Снег на вершинах, если доступен</label>
     <div class="bar">
-      <button id="tileGen">Расставить по рельефу</button>
+      <button id="tileGen">Заполнить карту</button>
     </div>
     <div class="hint">Техноген — бетон, плитка, площадки — расстановка не
       трогает: в оригинале он лежит на ровном (средний уклон 6°, у камня 27°),
@@ -351,13 +366,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   </div>
 
   <div class="sec" data-tab="tiles">
-    <label>Объёмная растительность</label>
+    <label>Трава</label>
     <div class="row"><span>Количество</span>
       <input type="range" id="grassAmount" min="0" max="100" value="40">
       <output id="grassAmountV"></output></div>
     <div class="bar">
-      <button id="grassGen">Сгенерировать растительность</button>
-      <button id="grassClear">Убрать</button>
+      <button id="grassGen">Посеять траву</button>
+      <button id="grassClear">Убрать траву</button>
     </div>
     <div class="hint" id="grassinfo"></div>
     <div class="hint">Трава ставится плотными кучками по травяным тайлам; на землю,
@@ -384,36 +399,38 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   </div>
 
   <div class="sec" data-tab="roads">
-    <label>Чем класть</label>
+    <label>Тип дороги</label>
     <select id="roadSetPick"></select>
+    <details><summary>Шаг, внешний вид и модели</summary>
     <div class="row"><span>Шаг узлов</span>
       <input type="range" id="roadStep" min="4" max="64" value="16">
       <output id="roadStepV"></output></div>
     <div class="hint" id="roadStepHint"></div>
-    <div class="row"><span>Скин</span>
+    <div class="row"><span>Вид</span>
       <select id="roadSkin" style="flex:1">
         <option value="0">0 — по умолчанию</option>
         <option value="1">1</option>
         <option value="2">2</option>
         <option value="3">3</option>
       </select></div>
-    <div class="hint" id="roadSetInfo"></div>
+    <div class="hint" id="roadSetInfo"></div></details>
   </div>
 
   <div class="sec" data-tab="roads">
-    <div class="bar"><button id="extraRoute">Проложить по рельефу</button></div>
+    <div class="bar"><button id="extraRoute">Найти путь между точками</button></div>
     <div class="hint">Поставьте точки трассы и нажмите кнопку. Поиск обходит воду и предпочитает пологие подъёмы. После изменения точек или уклона повторите расчёт.</div>
-    <label>При применении (Enter)</label>
+    <label>При строительстве</label>
     <label class="chk"><input type="checkbox" id="roadCarve" checked>Изменить ландшафт</label>
     <label class="chk"><input type="checkbox" id="roadLayNodes" checked>Создать дорогу</label>
-    <div class="row"><span>Тайлы</span>
+    <div class="row"><span>Покрытие</span>
       <select id="roadTile" style="flex:1">
-        <option value="auto">по набору</option>
+        <option value="auto">по типу дороги</option>
         <option value="ground">земля</option>
-        <option value="tech">техноген</option>
+        <option value="tech">бетон и плитка</option>
         <option value="none">не трогать</option>
       </select></div>
     <div class="hint" id="roadTileHint"></div>
+    <div class="bar" style="margin-top:10px"><button id="buildRoad">Построить · Enter</button><button id="clearRoad">Сбросить · Esc</button></div>
     <div class="hint">Параметры изменения ландшафта вблизи дороги</div>
     <div class="hint"><kbd>Ctrl</kbd>+ЛКМ выделяет цепочку целиком,
       <kbd>Delete</kbd> убирает её, <kbd>Ctrl</kbd>+<kbd>Z</kbd> возвращает.</div>
@@ -453,7 +470,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       «Шаг» — наименьшее расстояние между стволами; у авторов до соседа
       15–30 юнитов.</div>
     <div class="hint">Галочка «показывать текстуру» рисует на холсте ту же
-      картинку, что и вкладка «Текстуры»: видно, куда идёт дерево — на траву,
+      картинку, что и вкладка «Свет»: видно, куда идёт дерево — на траву,
       на камень или на песок. Время суток и климат берутся с той вкладки.
       Считается она в 256 точках, поэтому первый показ занимает мгновение.</div>
     <div class="hint">Дороги на холсте показаны бледной линией со светлой
@@ -465,7 +482,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   </div>
 
   <div class="sec" data-tab="objects">
-    <label>Природа</label>
+    <label>Камни и растения</label>
     <div class="row"><span>Что ставим</span>
       <select id="natureGroup" style="flex:1"></select></div>
     <div class="hint" id="worldinfo"></div>
@@ -526,7 +543,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
       Радиус пятна — 0.6 высоты ствола из breakableobjects.xml, но не меньше
       2.5 текселей текстуры. В чаще пятна не складываются: берётся самое
       тёмное, потому что и в оригинале лес не темнее одиночного дерева.</div>
-    <div class="bar"><button id="texGen">Перезаписать текстуры</button></div>
+    <div class="bar"><button id="texGen">Записать текстуры для всех времён суток</button></div>
     <div class="hint" id="texinfo"></div>
   </div>
   </div>
@@ -548,35 +565,29 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
     <select id="maps" style="display:none"></select>
     <div class="hint" id="mapinfo"></div>
 
-    <details id="newMapBox" style="display:none">
-      <summary>Создать новую карту</summary>
-      <div class="bar" style="margin-top:8px">
-        <input type="text" id="newName" placeholder="имя латиницей" maxlength="32">
-      </div>
-      <div class="bar" style="margin-top:6px">
-        <select id="newSize">
-          <option value="16">2 км</option>
-          <option value="32" selected>4 км</option>
-          <option value="64">8 км</option>
-        </select>
-        <select id="newRegion">
-          <option value="region1" selected>region1</option>
-          <option value="region2">region2</option>
-          <option value="region3">region3</option>
-          <option value="region4">region4</option>
-        </select>
-      </div>
-      <div class="bar" style="margin-top:6px"><select id="extraWeather" style="flex:1" aria-label="Погода новой карты">
-      <option value="ulgiy">Улгий · дымка</option><option value="steppe">Сухая степь</option>
-      <option value="cold">Холодные горы</option><option value="clear">Ясно · оригинал</option>
-    </select><button id="newGo">Создать</button></div>
-      <div class="hint" id="newMapHint">Создаёт полный набор файлов: ровный
-        рельеф на высоте 255, один тайл выбранного региона, полный каталог
-        дорог и пустые версии слоёв, которые редактор пока не трогает.
-        В data/weather.xml добавляется погода <i>имя_clear</i> — копия штатной
-        Weather_Clear, — а в data/posteffects.xml четыре постэффекта для неё.
-        Лайтмапы кладутся заглушками: настоящие сделает вкладка «Текстуры».</div>
-    </details>
+    <button id="newMapBox" style="display:none">+ Новая карта</button>
+    <dialog id="newDialog" aria-labelledby="newTitle">
+      <h2 id="newTitle">Новая карта</h2>
+      <label for="newName">Название папки</label>
+      <input type="text" id="newName" placeholder="Например, mountain_pass" maxlength="32" autofocus>
+      <small>Латинские буквы, цифры, дефис и подчёркивание</small>
+      <label for="newSize">Размер</label>
+      <select id="newSize"><option value="16">2 × 2 км</option><option value="32" selected>4 × 4 км</option><option value="64">8 × 8 км</option></select>
+      <label for="newRegion">Грунт и растения</label>
+      <select id="newRegion">
+        <option value="region1">Смешанный лес</option><option value="region2">Сухое редколесье</option>
+        <option value="region3">Тропики</option><option value="region4">Пустыня</option>
+      </select>
+      <label for="extraWeather">Освещение</label>
+      <select id="extraWeather">
+        <option value="haze">Мягкая дымка</option><option value="steppe">Тёплое солнце</option>
+        <option value="cold">Холодный свет</option><option value="clear">Ясный день из игры</option>
+      </select>
+      <p id="lightNote"></p>
+      <p id="newMapHint">Сначала появится ровная карта. На вкладке «Рельеф» можно сразу создать горы и долины.</p>
+      <p id="newFeedback" role="status"></p>
+      <div class="bar"><button id="newCancel">Отмена</button><button id="newGo">Создать карту</button></div>
+    </dialog>
   </div>
 
   <div class="sec">
@@ -590,14 +601,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 
   <div class="sec">
     <label>Сохранение</label>
-    <div class="pending" id="pending"></div>
+    <details id="changes"><summary id="changeTitle">Изменения</summary><div class="pending" id="pending"></div><button id="revert">Восстановить рельеф и воду из копии</button></details>
     <div class="bar">
       <button id="save" disabled>Сохранить всё</button>
     </div>
-    <div class="bar" style="margin-top:6px">
-      <button id="revert">Откатить из бэкапа</button>
-    </div>
-    <div class="hint">Текстуры (lightmaps) сохраняются кнопкой "перезаписать текстуры".</div>
+
+    <div class="hint">Текстуры записываются отдельно на вкладке «Свет».</div>
   </div>
 
   <div id="msg"></div>
@@ -665,7 +674,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   </div>
 
   <div id="compass">С</div>
-  <div id="hud">загрузка…</div>
+  <div id="hud"></div>
   <div id="legend"></div>
 </div>
 
@@ -694,5 +703,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 <script src="sceneui.js"></script>
 <script src="worldui.js"></script>
 <script src="extraui.js"></script>
+<script src="editor.js"></script>
 </body>
 </html>
