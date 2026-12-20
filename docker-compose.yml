@@ -1,0 +1,9 @@
+services:
+  mapper-extra:
+    build: .
+    ports:
+      - "127.0.0.1:8766:8765"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

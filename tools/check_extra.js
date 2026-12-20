@@ -1,0 +1,36 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {extraRoute,extraValleys,extraHabitat}=require('../static/extra');
+const {generateBase,fbm}=require('../static/brushes');
+const {nmPatchWeather}=require('../static/newmap');
+const {buildAlbedo}=require('../static/texgen');
+function terrain(seed,n=256) {
+  const h=new Float32Array(n*n);
+  const opts={seed,base:230,relief:300,scale:800,roughness:60,flatness:60};
+  generateBase(h,n,opts);
+  extraValleys(h,n,opts,fbm);
+  assert(h.every(v=>v>=0 && v<=530));
+  return h;
+}
+const h=terrain(7331);
+assert.deepEqual(h,terrain(7331));
+assert.notDeepEqual(h,terrain(7332));
+const a={r:2,c:1}, b={r:2,c:13};
+const flat=new Float32Array(256);
+const path=extraRoute(flat,16,a,b,7,(c,r)=>c===8 && r<10);
+assert(path.some(p=>p.c===8 && p.r>=10));
+assert.deepEqual([path[0],path.at(-1)],[a,b]);
+assert.equal(extraRoute(flat,16,a,b,7,c=>c===8),null);
+assert.equal(extraRoute(flat,16,a,b,7,(c,r)=>c===1 && r===2),null);
+flat[2*16+7]=100;
+assert(!extraRoute(flat,16,a,b,7,()=>false).some(p=>p.r===2 && p.c===7));
+const opts={temp:.5,hum:.5,seed:7331};
+const rgb=buildAlbedo(h,256,null,0,opts,64);
+opts.habitat=(x,z,e)=>extraHabitat(x,z,e,7331,fbm);
+assert.notDeepEqual(rgb,buildAlbedo(h,256,null,0,opts,64));
+const src='<Weather>\n\t<WeatherItem class="WeatherClear" name="Weather_Clear">\n\t\t<Fog dayColor="1 2 3" />\n\t\t<PostEffect />\n\t</WeatherItem>\n</Weather>';
+const variants=['clear','ulgiy','cold','steppe'].map(p=>nmPatchWeather(src,'demo','demo_clear',p));
+assert.equal(new Set(variants).size,4);
+for (const v of variants) assert(v.startsWith(src.split('</Weather>')[0]));
+assert(variants[1].includes('236.000 220.000 184.000'));
+console.log('OK: terrain, routes, habitat, weather');
