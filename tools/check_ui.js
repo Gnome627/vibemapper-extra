@@ -21,7 +21,7 @@ const path = require('path');
 
 const root = process.cwd();
 const dir = path.join(__dirname, '..', 'static');
-const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(dir, 'classic.html'), 'utf8');
 
 let bad = 0;
 const check = (ok, what) => {
