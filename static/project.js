@@ -20,12 +20,13 @@ const phaseOf=k=>phases.findIndex(g=>g.includes(k));
 const newLayer=(type,points,props={})=>({type,points,...kinds[type][3],...props,visible:true});
 function blankProject(){
   return {format:'VibeMapper Extra',version:1,name:'my_map',size:4,seed:2849,region:'region1',
-    relief:42,weather:'haze',fog:25,sun:45,humidity:52,grass:45,
+    relief:0,weather:'haze',fog:25,sun:45,humidity:52,grass:0,
     bloom:22,sepia:10,exposure:100,layers:[]};
 }
 function exampleProject(){
   const p=blankProject();
   p.name='pine_valley';
+  p.relief=42; p.grass=45;
   const add=(k,pts,values)=>p.layers.push(newLayer(k,pts,values));
   add('mountain',[[.12,.24]],{radius:32,height:365});
   add('mountain',[[.37,.06]],{radius:25,height:320});

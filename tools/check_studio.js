@@ -14,7 +14,14 @@ assert.throws(()=>fromJson({...project,layers:[{type:'road',points:[[0,0]],visib
 assert.throws(()=>fromJson({...project,version:9}));
 const disabled=api.exampleProject();
 disabled.layers.forEach(l=>l.visible=false);
-assert.deepEqual(api.terrain(disabled).h,api.terrain(api.blankProject()).h);
+const blank=api.blankProject();
+const empty=api.terrain(blank);
+assert.equal(blank.layers.length,0);
+assert.equal(blank.grass,0);
+assert(empty.h.every(v=>v===empty.h[0]));
+assert(!empty.w.some(Boolean));
+assert.equal(empty.nodes.length+empty.trees.length+empty.rocks.length,0);
+assert.deepEqual(api.terrain(disabled).h,api.terrain({...blank,relief:disabled.relief}).h);
 const g=api.terrain(project);
 assert(g.trees.length&&g.nodes.length&&g.rocks.length);
 assert.equal(g.crossings,0);

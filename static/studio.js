@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 const board=el('map'), ctx=board.getContext('2d');
 const raster=document.createElement('canvas'), painter=raster.getContext('2d');
 const worker=new Worker('studio-worker.js');
-let project=exampleProject(), selected=-1, tool='', draft=[], drag=null, pointer=null;
+let project=blankProject(), selected=-1, tool='', draft=[], drag=null, pointer=null;
 let time='day', guides=true, zoom=1, dx=0, dy=0, dirty=false;
 let preview=null, active=false, timer=0, revision=0, pending=false, noticeTimer;
 const past=[],future=[];
